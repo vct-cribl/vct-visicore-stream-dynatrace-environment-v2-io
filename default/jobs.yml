@@ -1,0 +1,216 @@
+# Two ways to collect. Each API is one item in the list under manualDiscoverResult.
+#   changes    Things that happen. Each run collects one window, and the next starts where it ended.
+#   inventory  Things that exist. Each run collects the full list.
+#
+# An item has these keys:
+#   id        The API's name and, unless list says otherwise, the field that holds its list. Also the key of its state.
+#   start     Only for changes: the field with the time it started. end is the same for the time it ended.
+#   pageSize  The most the API allows.
+#   path      Only if the path is not the id.
+#   list      Only if the field with the list is not the id.
+#   query     Extra parameters, URL-encoded, such as a filter.
+#
+# Cribl refuses YAML merge keys (<<), so each Collector is written out in full.
+vct_in_dynatrace_environment_changes:
+  type: collection
+  description: Problems, events, vulnerabilities and attacks, once when they start and once when they end.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    cronSchedule: "*/5 * * * *"
+    maxConcurrentRuns: 1
+    # A missed run is not replayed: the next one starts from the saved state and covers the gap. Replayed runs
+    # start so close together that the second can read the state before the first has saved it.
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # Whole minutes, 5 minutes behind the clock, so that late points have time to arrive.
+      earliest: -10m@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: 5m
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # After the first event of a task, Cribl replaces `state` with that event's result, so the start of the window
+        # is read back from there. The end moves on the last page only: if a page fails, the next run starts again.
+        stateUpdateExpression: >-
+          ({id: __collectible.id,
+          windowStart: state.id === __collectible.id ? state.windowStart :
+          Math.max((state[__collectible.id] || {}).windowEnd || __collectible.earliest,
+          __collectible.latest - C.vars.vct_dynatrace_max_catchup_seconds),
+          windowEnd: !/"nextPageKey":\s*"/.test(_raw) ? __collectible.latest :
+          state.id === __collectible.id ? state.windowStart :
+          Math.max((state[__collectible.id] || {}).windowEnd || __collectible.earliest,
+          __collectible.latest - C.vars.vct_dynatrace_max_catchup_seconds)})
+        # The later window end always wins, so replaying an old window never moves state back.
+        stateMergeExpression: >-
+          Object.assign({}, prevState, {[newState.id]:
+          ((prevState[newState.id] || {}).windowEnd || 0) > newState.windowEnd ? prevState[newState.id] : newState})
+  collector:
+    type: rest
+    destructive: false
+    encoding: utf8
+    conf:
+      discovery:
+        discoverType: json
+        discoverDataField: items
+        manualDiscoverResult: >-
+          {"items":[
+          {"id":"problems","start":"startTime","end":"endTime","pageSize":500},
+          {"id":"events","start":"startTime","end":"endTime","pageSize":1000},
+          {"id":"securityProblems","start":"lastUpdatedTimestamp","pageSize":500},
+          {"id":"attacks","start":"timestamp","pageSize":500}
+          ]}
+      collectMethod: get
+      # The API refuses every other parameter beside nextPageKey.
+      collectUrl: >-
+        `${C.vars.vct_dynatrace_url}/${__e.path || id}?` + (__e.nextPageKey
+        ? 'nextPageKey=' + C.Encode.uri(__e.nextPageKey)
+        : `pageSize=${pageSize}&from=${Math.min(latest - 60, Math.max((state['' + id] || {}).windowEnd || earliest,
+        latest - C.vars.vct_dynatrace_max_catchup_seconds)) * 1000}&to=${latest * 1000}` + (__e.query ? '&' + __e.query : ''))
+      collectRequestParams: []
+      collectRequestHeaders:
+        - name: Authorization
+          value: "`${C.vars.vct_dynatrace_auth_scheme} ${C.vars.vct_dynatrace_token}`"
+      pagination:
+        type: response_body
+        attribute: [nextPageKey]
+        lastPageExpr: "!nextPageKey"
+        maxPages: 0
+      authentication: none
+      timeout: 30
+      # The breaker sets _time to now. The Pipeline applies the exact window instead.
+      disableTimeFilter: true
+      decodeUrl: true
+      rejectUnauthorized: true
+      captureHeaders: false
+      stopOnEmptyResults: false
+      safeHeaders: []
+      retryRules:
+        type: backoff
+        interval: 1000
+        limit: 2
+        multiplier: 2
+        maxIntervalMs: 20000
+        codes: [429, 503]
+        enableHeader: true
+        retryHeaderName: retry-after
+        retryConnectTimeout: true
+        retryConnectReset: true
+  input:
+    type: collection
+    # Longer than the request timeout. Otherwise a page that stalls is cut in two, and part of it is lost.
+    staleChannelFlushMs: 60000
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    breakerRulesets:
+      - vct_dynatrace_environment
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_dynatrace_environment
+
+vct_in_dynatrace_environment_inventory:
+  type: collection
+  description: The full list of hosts, SLOs, releases and network zones, on every run.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    cronSchedule: "17 * * * *"
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # Only Latest is used: it becomes the time of every event.
+      earliest: -1h@m
+      latest: "@m"
+      expression: "true"
+      logLevel: info
+      jobTimeout: 5m
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: false
+  collector:
+    type: rest
+    destructive: false
+    encoding: utf8
+    conf:
+      discovery:
+        discoverType: json
+        discoverDataField: items
+        manualDiscoverResult: >-
+          {"items":[
+          {"id":"entities","pageSize":500,"query":"entitySelector=type(%22HOST%22)&fields=%2Bproperties,%2Btags,%2BmanagementZones"},
+          {"id":"slo","pageSize":25,"query":"evaluate=true"},
+          {"id":"releases","pageSize":500},
+          {"id":"networkZones"}
+          ]}
+      collectMethod: get
+      # The API refuses every other parameter beside nextPageKey.
+      collectUrl: >-
+        `${C.vars.vct_dynatrace_url}/${__e.path || id}?` + (__e.nextPageKey
+        ? 'nextPageKey=' + C.Encode.uri(__e.nextPageKey)
+        : (__e.pageSize ? `pageSize=${pageSize}&` : '') + (__e.query || ''))
+      collectRequestParams: []
+      collectRequestHeaders:
+        - name: Authorization
+          value: "`${C.vars.vct_dynatrace_auth_scheme} ${C.vars.vct_dynatrace_token}`"
+      pagination:
+        type: response_body
+        attribute: [nextPageKey]
+        lastPageExpr: "!nextPageKey"
+        maxPages: 0
+      authentication: none
+      timeout: 30
+      # The breaker sets _time to now. The Pipeline applies the exact window instead.
+      disableTimeFilter: true
+      decodeUrl: true
+      rejectUnauthorized: true
+      captureHeaders: false
+      stopOnEmptyResults: false
+      safeHeaders: []
+      retryRules:
+        type: backoff
+        interval: 1000
+        limit: 2
+        multiplier: 2
+        maxIntervalMs: 20000
+        codes: [429, 503]
+        enableHeader: true
+        retryHeaderName: retry-after
+        retryConnectTimeout: true
+        retryConnectReset: true
+  input:
+    type: collection
+    # Longer than the request timeout. Otherwise a page that stalls is cut in two, and part of it is lost.
+    staleChannelFlushMs: 60000
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    breakerRulesets:
+      - vct_dynatrace_environment
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_dynatrace_environment

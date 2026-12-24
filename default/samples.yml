@@ -1,0 +1,5 @@
+vct_dynatrace_environment:
+  id: vct_dynatrace_environment
+  sampleName: vct_dynatrace_environment.json
+  description: One page each of problems, events, attacks and SLOs.
+  numEvents: 4

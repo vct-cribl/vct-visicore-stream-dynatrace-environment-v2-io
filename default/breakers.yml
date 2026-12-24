@@ -1,0 +1,20 @@
+# One event per response page. The Pipeline splits the page. An empty last page still makes an event, and only an event
+# can move the state.
+vct_dynatrace_environment:
+  lib: custom
+  description: One event per response page.
+  minRawLength: 256
+  rules:
+    - name: page
+      condition: "true"
+      # A pattern that never matches. Type json would cut the page at every line break.
+      type: regex
+      eventBreakerRegex: /(?!)/
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: current
+        length: 150
+      timestampTimezone: utc
+      maxEventBytes: 134217728
+      disabled: false
+      parserEnabled: false
