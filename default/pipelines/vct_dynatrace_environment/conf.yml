@@ -1,0 +1,63 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+description: Splits a page into items and keeps what started or ended inside the run's window.
+functions:
+  - id: eval
+    description: Moves the list to a field of its own and removes the rest, so Unroll copies little.
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: _item
+          value: JSON.parse(_raw)[__collectible.list || __collectible.id] || []
+        - name: datatype
+          value: "`${datatype}:${__collectible.id}`"
+      remove: [_raw, host, source, cribl_breaker]
+  - id: unroll
+    description: One event per item.
+    filter: "true"
+    disabled: false
+    conf:
+      srcExpr: _item
+      dstField: _item
+  - id: eval
+    description: Reads the times. Something still open has the end -1. Inventory has no times of its own.
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: _start
+          value: "__collectible.start ? _item[__collectible.start] / 1000 : __collectible.latest"
+        - name: _end
+          value: "__collectible.end ? _item[__collectible.end] / 1000 : 0"
+  - id: drop
+    description: Drops what neither started nor ended in the window. The API also returns everything still open.
+    filter: >-
+      __collectible.start
+      && !(_start >= __collectible.resolvedState.windowStart && _start < __collectible.latest)
+      && !(_end >= __collectible.resolvedState.windowStart && _end < __collectible.latest)
+    disabled: false
+    conf: {}
+  - id: eval
+    description: Sets the time to the end if it ended in this window, else to the start.
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: _time
+          value: "__collectible.start && _end >= __collectible.resolvedState.windowStart && _end < __collectible.latest ? _end : _start"
+        - name: _raw
+          value: JSON.stringify(_item)
+      remove: [_item, _start, _end]
+  - id: eval
+    description: Sets sourcetype and index for Splunk. Off unless vct_enable_splunk_fields is true.
+    filter: C.vars.vct_enable_splunk_fields
+    disabled: false
+    conf:
+      add:
+        - name: sourcetype
+          value: datatype
+        - name: index
+          value: C.vars.vct_index_dynatrace_environment

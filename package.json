@@ -1,0 +1,21 @@
+{
+  "name": "vct-visicore-stream-dynatrace-environment-v2-io",
+  "version": "0.1.0",
+  "minLogStreamVersion": "4.21.0",
+  "author": "VisiCore Tech - CriblPacks@VisiCoreTech.com",
+  "description": "Collects problems, events, vulnerabilities, attacks and inventory from the Dynatrace Environment API v2.",
+  "displayName": "VisiCore - Dynatrace Environment",
+  "tags": {
+    "streamtags": [
+      "vct",
+      "dynatrace"
+    ],
+    "dataType": [
+      "events"
+    ],
+    "useCase": [
+      "routing"
+    ]
+  },
+  "exports": []
+}
