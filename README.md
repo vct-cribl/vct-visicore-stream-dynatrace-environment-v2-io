@@ -2,54 +2,33 @@
 
 ## About this Pack
 
-Collects from the Dynatrace Environment API v2: problems, events, vulnerabilities and attacks as they happen, and the
-list of hosts, SLOs, releases and network zones on every run. Each item becomes one event.
+Collects from the Dynatrace Environment API v2. Each item becomes one event.
+
+| Collector | Collects | Schedule |
+| --- | --- | --- |
+| `vct_in_dynatrace_environment_changes` | Problems, events, vulnerabilities and attacks since the last run | Every 5 minutes |
+| `vct_in_dynatrace_environment_inventory` | The full list of hosts, SLOs, releases and network zones | Every hour |
 
 For metrics, use the [Dynatrace Metrics Pack][metrics].
 
 ## Deployment
 
-The oldest Cribl version that works is `minLogStreamVersion` in `package.json`. Use 4.21.2 if you can: it fixes a bug that made a Destination's persistent queue
-send some events twice.
+1. Set the connection variables:
 
-1. In Cribl, open **Processing > Packs** and add the Pack.
-2. In the Pack, open **Knowledge > Variables** and set the three connection variables below.
-3. Commit and deploy.
+   | Variable | Classic or personal token | Platform token |
+   | --- | --- | --- |
+   | `vct_dynatrace_url` | `https://{env}.live.dynatrace.com/api/v2` | `https://{env}.apps.dynatrace.com/platform/classic/environment-api/v2` |
+   | `vct_dynatrace_auth_scheme` | `Api-Token` | `Bearer` |
+   | `vct_dynatrace_token` | The token | The token |
 
-| Variable | Classic or personal token | Platform token |
-| --- | --- | --- |
-| `vct_dynatrace_url` | `https://{env}.live.dynatrace.com/api/v2` | `https://{env}.apps.dynatrace.com/platform/classic/environment-api/v2` |
-| `vct_dynatrace_auth_scheme` | `Api-Token` | `Bearer` |
-| `vct_dynatrace_token` | The token | The token |
+   The token needs the read scope of every API you collect. For a classic token these are `problems.read`,
+   `events.read`, `securityProblems.read`, `attacks.read`, `entities.read`, `slo.read`, `releases.read` and
+   `networkZones.read`.
 
-Keep the token in the variable. Cribl encrypts it there. The token needs the read scope of every API you collect. For a
-classic token these are `problems.read`, `events.read`, `securityProblems.read`, `attacks.read`, `entities.read`,
-`slo.read`, `releases.read` and `networkZones.read`.
-
-### Send the events to your Destination
-
-1. In your Worker Group, open **Routing > Data Routes** and select **Add Route**.
-2. Set these fields, then drag the Route above the `default` Route:
-
-   | Field | Value |
-   | --- | --- |
-   | Filter | `__srcPack=='vct-visicore-stream-dynatrace-environment-v2-io'` |
-   | Pipeline | `passthru` |
-   | Destination | Yours |
-
-3. In the Destination, turn on a [persistent queue][queue] and set its **Mode** to **Always On**. It keeps the events
-   while the Destination is down.
-
-### Pick a Collector
-
-| Collector | Collects | Schedule |
-| --- | --- | --- |
-| `vct_in_dynatrace_environment_changes` | What happened since the last run | Every 5 minutes |
-| `vct_in_dynatrace_environment_inventory` | The full list, on every run | Every hour |
-
-1. In the Pack, open **Sources > Collectors > REST** and open the Collector.
-2. In **Discover result**, keep the lines of the APIs you want and delete the rest.
-3. Do a **Preview** run, turn on the schedule, then commit and deploy.
+2. In each Collector's **Discover result**, keep the lines of the APIs you want and delete the rest. Then turn on its
+   schedule.
+3. Route the events to your Destination with the filter
+   `__packsource=='vct-visicore-stream-dynatrace-environment-v2-io'`.
 
 ## Usage
 
@@ -78,7 +57,7 @@ Each API is one line in **Discover result**. To add one, copy a line and change 
 
 | Key | Meaning |
 | --- | --- |
-| `id` | The name of the API in its URL. It is also the end of the `datatype`, and the name under which Cribl remembers the last run |
+| `id` | The name of the API in its URL. It is also the end of the `datatype`, and the key of the saved state |
 | `start`, `end` | Only for changes: the fields that hold the start and end time |
 | `pageSize` | The most the API allows. For SLOs with `evaluate=true` that is 25 |
 | `list` | Only if the list in the answer has another name than the `id` |
@@ -94,21 +73,20 @@ event, under its own `id`:
   "query": "eventSelector=eventType(%22AVAILABILITY_EVENT%22)" }
 ```
 
-When you change what a line collects, give it a new `id`. The old `id` still remembers its last run.
+When you change what a line collects, give it a new `id`, so that it starts with a new state.
 
-### If you use Splunk
+### Set the Splunk fields
 
-Splunk stores data in an `index` and labels it with a `sourcetype`. The Pack leaves both out by default. To add them,
-set `vct_enable_splunk_fields` to `true`, and the index in `vct_index_dynatrace_environment`. The `sourcetype` is then
-the same as the `datatype`.
+Set `vct_enable_splunk_fields` to `true` to add `index` and `sourcetype`. The index comes from
+`vct_index_dynatrace_environment`, and the `sourcetype` is the same as the `datatype`.
 
 ## How it avoids duplicates and gaps
 
 - Every run reads one window of whole minutes. The next window starts exactly where the last one ended.
 - The window ends 5 minutes behind the clock, so that late items have time to arrive.
 - Dynatrace also returns everything that is still open. The Pipeline drops what neither started nor ended in the window.
-- Cribl remembers the end of the window only after the last page. If a page fails, the next run collects the window
-  again. Nothing is lost, but the pages before the failed one arrive twice.
+- The end of the window is saved only after the last page. If a page fails, the next run collects the window again.
+  Nothing is lost, but the pages before the failed one arrive twice.
 - Collection starts with the first run that succeeds. It does not go back for a failed first run.
 - After a long outage, one run goes back at most 24 hours. Change this with `vct_dynatrace_max_catchup_seconds`.
 
@@ -120,7 +98,7 @@ minutes: for every 15 minutes, use `*/15 * * * *` and `-20m@m`.
 
 ## Sample events
 
-The samples come from the public Dynatrace Playground. Open them in the Pipelines' Preview to see what the Pack does.
+The samples come from the public Dynatrace Playground.
 
 | Sample | Shows |
 | --- | --- |
@@ -154,6 +132,5 @@ Open an issue or a pull request in the [Pack's repository][repository].
 This Pack uses the following license: [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 
 [metrics]: https://github.com/vct-cribl/vct-visicore-stream-dynatrace-metrics-v2-io
-[queue]: https://docs.cribl.io/stream/persistent-queues-destinations/
 [repository]: https://github.com/vct-cribl/vct-visicore-stream-dynatrace-environment-v2-io
 [upgrade]: https://docs.cribl.io/stream/packs/#upgrading
