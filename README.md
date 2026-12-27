@@ -28,12 +28,17 @@ classic token these are `problems.read`, `events.read`, `securityProblems.read`,
 
 ### Send the events to your Destination
 
-The Pack includes Collectors but no Destination. Its events go to your Worker Group's Routes, so one of those must send
-them to your Destination. Don't also select the Pack as a Pipeline in a Worker Group Route: its events would be processed
-twice.
+1. In your Worker Group, open **Routing > Data Routes** and select **Add Route**.
+2. Set these fields, then drag the Route above the `default` Route:
 
-A Collector's memory moves on when data is collected, not when it is delivered. To protect data on its way out, turn on a
-[persistent queue][queue] in your Destination and set its **Mode** to **Always On**.
+   | Field | Value |
+   | --- | --- |
+   | Filter | `__srcPack=='vct-visicore-stream-dynatrace-environment-v2-io'` |
+   | Pipeline | `passthru` |
+   | Destination | Yours |
+
+3. In the Destination, turn on a [persistent queue][queue] and set its **Mode** to **Always On**. It keeps the events
+   while the Destination is down.
 
 ### Pick a Collector
 
@@ -43,8 +48,7 @@ A Collector's memory moves on when data is collected, not when it is delivered. 
 | `vct_in_dynatrace_environment_inventory` | The full list, on every run | Every hour |
 
 1. In the Pack, open **Sources > Collectors > REST** and open the Collector.
-2. In **Discover result**, delete the lines of the APIs you do not want. An API that your token cannot read fails alone.
-   The others carry on.
+2. In **Discover result**, keep the lines of the APIs you want and delete the rest.
 3. Do a **Preview** run, turn on the schedule, then commit and deploy.
 
 ## Usage
@@ -116,15 +120,12 @@ minutes: for every 15 minutes, use `*/15 * * * *` and `-20m@m`.
 
 ## Sample events
 
-The samples are pages that the Collectors read from the public Dynatrace Playground, as they reach the Pipelines. Names,
-IDs and addresses are replaced with made-up ones.
+The samples come from the public Dynatrace Playground. Open them in the Pipelines' Preview to see what the Pack does.
 
 | Sample | Shows |
 | --- | --- |
 | `vct_dynatrace_environment_changes` | 28 pages of problems, events, vulnerabilities and attacks |
 | `vct_dynatrace_environment_inventory` | 20 pages of hosts, SLOs, releases and network zones |
-
-The Pipelines need the fields that a Collector adds, so do not use the samples in a Datagen Source.
 
 ## Upgrades
 
@@ -134,13 +135,11 @@ See [Upgrade an Existing Pack][upgrade] in the Cribl docs.
 
 ### Version 0.2.0 - 2026-12-27
 
-- Changes and inventory each have their own Route, Pipeline and `datatype` variable
-- New sample events for every API, one file for each Pipeline
-- The README says how events leave the Pack
-
-### Version 0.1.0 - 2026-12-23
-
 - Initial release
+- Collects problems, events, vulnerabilities and attacks every 5 minutes, and picks up where the last run ended
+- Collects the full list of hosts, SLOs, releases and network zones every hour
+- Sends each item as one event, with its own `datatype`
+- Adds the Splunk `sourcetype` and `index` if you turn that on
 
 ## Authors
 
