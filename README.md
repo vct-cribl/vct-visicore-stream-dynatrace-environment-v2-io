@@ -27,7 +27,8 @@ For metrics, use the [Dynatrace Metrics Pack][metrics].
 
 2. In each Collector's **Discover result**, keep the lines of the APIs you want and delete the rest. Then turn on its
    schedule.
-3. Route the events to your Destination by [`datatype`](#know-what-you-get).
+3. Route the events to your Destination by [`datatype`](#know-what-you-get) or by `__packsource`. The second is
+   `vct-visicore-stream-dynatrace-environment-v2-io.changes` or `.inventory`.
 
 ## Usage
 

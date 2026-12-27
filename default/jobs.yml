@@ -121,6 +121,8 @@ vct_in_dynatrace_environment_changes:
     metadata:
       - name: datatype
         value: C.vars.vct_datatype_dynatrace_environment_changes
+      - name: __packsource
+        value: "'vct-visicore-stream-dynatrace-environment-v2-io.changes'"
 
 vct_in_dynatrace_environment_inventory:
   type: collection
@@ -214,3 +216,5 @@ vct_in_dynatrace_environment_inventory:
     metadata:
       - name: datatype
         value: C.vars.vct_datatype_dynatrace_environment_inventory
+      - name: __packsource
+        value: "'vct-visicore-stream-dynatrace-environment-v2-io.inventory'"
