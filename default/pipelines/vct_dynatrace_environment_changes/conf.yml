@@ -23,7 +23,7 @@ functions:
         - name: _item
           value: JSON.parse(_raw)[__collectible.list || __collectible.id] || []
         - name: datatype
-          value: "`${datatype}:${__collectible.id}`"
+          value: datatype.replace(/[^:]*$/, __collectible.id)
       remove: [_raw, host, source, cribl_breaker]
   - id: unroll
     description: One event per item.

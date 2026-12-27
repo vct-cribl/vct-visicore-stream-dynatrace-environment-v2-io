@@ -22,7 +22,7 @@ functions:
         - name: _item
           value: JSON.parse(_raw)[__collectible.list || __collectible.id] || []
         - name: datatype
-          value: "`${datatype}:${__collectible.id}`"
+          value: datatype.replace(/[^:]*$/, __collectible.id)
         - name: _time
           value: __collectible.latest
       remove: [_raw, host, source, cribl_breaker]

@@ -134,7 +134,7 @@ See [Upgrade an Existing Pack][upgrade] in the Cribl docs.
 
 ### Version 0.2.0 - 2026-12-27
 
-- Changes and inventory each have their own Route and Pipeline
+- Changes and inventory each have their own Route, Pipeline and `datatype` variable
 - New sample events for every API, one file for each Pipeline
 - The README says how events leave the Pack
 

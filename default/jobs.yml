@@ -120,7 +120,7 @@ vct_in_dynatrace_environment_changes:
       - vct_dynatrace_environment
     metadata:
       - name: datatype
-        value: C.vars.vct_datatype_dynatrace_environment
+        value: C.vars.vct_datatype_dynatrace_environment_changes
 
 vct_in_dynatrace_environment_inventory:
   type: collection
@@ -213,4 +213,4 @@ vct_in_dynatrace_environment_inventory:
       - vct_dynatrace_environment
     metadata:
       - name: datatype
-        value: C.vars.vct_datatype_dynatrace_environment
+        value: C.vars.vct_datatype_dynatrace_environment_inventory

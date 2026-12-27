@@ -10,7 +10,7 @@ routes:
     description: Dynatrace problems, events, vulnerabilities and attacks
     enableOutputExpression: false
     targetContext: group
-    filter: datatype==C.vars.vct_datatype_dynatrace_environment && __collectible.start
+    filter: datatype==C.vars.vct_datatype_dynatrace_environment_changes
     clones: []
     output: __group
   - id: vct_dynatrace_environment_inventory
@@ -21,7 +21,7 @@ routes:
     description: Lists of Dynatrace hosts, SLOs, releases and network zones
     enableOutputExpression: false
     targetContext: group
-    filter: datatype==C.vars.vct_datatype_dynatrace_environment && !__collectible.start
+    filter: datatype==C.vars.vct_datatype_dynatrace_environment_inventory
     clones: []
     output: __group
   - id: default
