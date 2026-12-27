@@ -2,15 +2,26 @@ id: default
 groups: {}
 comments: []
 routes:
-  - id: vct_dynatrace_environment
-    name: vct_dynatrace_environment
+  - id: vct_dynatrace_environment_changes
+    name: vct_dynatrace_environment_changes
     final: true
     disabled: false
-    pipeline: vct_dynatrace_environment
-    description: Dynatrace problems, events and inventory
+    pipeline: vct_dynatrace_environment_changes
+    description: Dynatrace problems, events, vulnerabilities and attacks
     enableOutputExpression: false
     targetContext: group
-    filter: datatype==C.vars.vct_datatype_dynatrace_environment
+    filter: datatype==C.vars.vct_datatype_dynatrace_environment && __collectible.start
+    clones: []
+    output: __group
+  - id: vct_dynatrace_environment_inventory
+    name: vct_dynatrace_environment_inventory
+    final: true
+    disabled: false
+    pipeline: vct_dynatrace_environment_inventory
+    description: Lists of Dynatrace hosts, SLOs, releases and network zones
+    enableOutputExpression: false
+    targetContext: group
+    filter: datatype==C.vars.vct_datatype_dynatrace_environment && !__collectible.start
     clones: []
     output: __group
   - id: default
