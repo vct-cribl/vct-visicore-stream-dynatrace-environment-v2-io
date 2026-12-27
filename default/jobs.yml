@@ -3,7 +3,8 @@
 #   inventory  Things that exist. Each run collects the full list.
 #
 # An item has these keys:
-#   id        The API's name and, unless list says otherwise, the field that holds its list. Also the key of its state.
+#   id        The end of the datatype, and the key of the item's state. Where Splunk's add-on for Dynatrace has a
+#             sourcetype for the data, id uses its name.
 #   start     Only for changes: the field with the time it started. end is the same for the time it ended.
 #   pageSize  The most the API allows.
 #   path      Only if the path is not the id.
@@ -67,8 +68,8 @@ vct_in_dynatrace_environment_changes:
         discoverDataField: items
         manualDiscoverResult: >-
           {"items":[
-          {"id":"problems","start":"startTime","end":"endTime","pageSize":500},
-          {"id":"events","start":"startTime","end":"endTime","pageSize":1000},
+          {"id":"problem","path":"problems","list":"problems","start":"startTime","end":"endTime","pageSize":500},
+          {"id":"event","path":"events","list":"events","start":"startTime","end":"endTime","pageSize":1000},
           {"id":"securityProblems","start":"lastUpdatedTimestamp","pageSize":500},
           {"id":"attacks","start":"timestamp","pageSize":500}
           ]}
@@ -163,7 +164,7 @@ vct_in_dynatrace_environment_inventory:
         discoverDataField: items
         manualDiscoverResult: >-
           {"items":[
-          {"id":"entities","pageSize":500,"query":"entitySelector=type(%22HOST%22)&fields=%2Bproperties,%2Btags,%2BmanagementZones"},
+          {"id":"entity","path":"entities","list":"entities","pageSize":500,"query":"entitySelector=type(%22HOST%22)&fields=%2Bproperties,%2Btags,%2BmanagementZones"},
           {"id":"slo","pageSize":25,"query":"evaluate=true"},
           {"id":"releases","pageSize":500},
           {"id":"networkZones"}

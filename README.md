@@ -36,11 +36,11 @@ For metrics, use the [Dynatrace Metrics Pack][metrics].
 
 | `datatype` | One event when | Time of the event |
 | --- | --- | --- |
-| `dynatrace:problems` | A problem starts, and again when it ends | The start, then the end |
-| `dynatrace:events` | An event starts, and again when it ends | The start, then the end |
+| `dynatrace:problem` | A problem starts, and again when it ends | The start, then the end |
+| `dynatrace:event` | An event starts, and again when it ends | The start, then the end |
 | `dynatrace:securityProblems` | Dynatrace updates a vulnerability | The update |
 | `dynatrace:attacks` | An attack happens | The attack |
-| `dynatrace:entities`, `dynatrace:slo`, `dynatrace:releases`, `dynatrace:networkZones` | Every run | The run |
+| `dynatrace:entity`, `dynatrace:slo`, `dynatrace:releases`, `dynatrace:networkZones` | Every run | The run |
 
 A problem that starts and ends between two runs arrives once. Changes to a problem while it is open, such as a new root
 cause, arrive with its end.
@@ -48,7 +48,7 @@ cause, arrive with its end.
 **Some events arrive only when they end.** Dynatrace can publish an event long after the start time that it gives it. In
 a 75-minute test on the Dynatrace Playground, 31 of 88 events appeared more than 5 minutes after their start, the latest
 after 16 minutes. The run for that time is over by then. All ends, and all problems, appeared within 4 minutes. To
-get those starts too, clone the Collector, keep only the `events` line in the clone, and delete that line in the original.
+get those starts too, clone the Collector, keep only the `event` line in the clone, and delete that line in the original.
 In the clone, set *Latest* to `-20m@m` and *Earliest* to `-25m@m`.
 
 ### Add another API
@@ -57,11 +57,11 @@ Each API is one line in **Discover result**. To add one, copy a line and change 
 
 | Key | Meaning |
 | --- | --- |
-| `id` | The name of the API in its URL. It is also the end of the `datatype`, and the key of the saved state |
+| `id` | The end of the `datatype`, and the key of the saved state |
 | `start`, `end` | Only for changes: the fields that hold the start and end time |
 | `pageSize` | The most the API allows. For SLOs with `evaluate=true` that is 25 |
-| `list` | Only if the list in the answer has another name than the `id` |
-| `path` | Only if the URL has another name than the `id` |
+| `list` | Only if the list in the answer has another name than the `id`, as in `problems` |
+| `path` | Only if the API has another name in its URL than the `id`, as in `problems` |
 | `query` | Extra parameters, URL-encoded, such as a filter |
 
 These two lines are ready to use. The first needs a token that can read audit logs. The second collects only one kind of

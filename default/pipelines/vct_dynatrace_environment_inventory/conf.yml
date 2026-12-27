@@ -12,7 +12,7 @@ functions:
       comment: >-
         Handles the full lists of hosts, SLOs, releases and network zones. Each event is one page of an API's answer.
         The Pipeline sends one event for each item in it, unchanged in _raw. Items have no time of their own, so all
-        get the time of the run. The name of the API becomes the end of the datatype, as in dynatrace:slo.
+        get the time of the run. The item's id becomes the end of the datatype, as in dynatrace:slo.
   - id: eval
     description: Moves the list to a field of its own and removes the rest, so Unroll copies little. Sets the run's time.
     filter: "true"

@@ -12,8 +12,8 @@ functions:
       comment: >-
         Handles problems, events, vulnerabilities and attacks. Each event is one page of an API's answer. The Pipeline
         sends one event for each item that started or ended inside the run's window, unchanged in _raw, and drops the
-        rest. An item that ended gets its end as the time, any other its start. The name of the API becomes the end of
-        the datatype, as in dynatrace:problems.
+        rest. An item that ended gets its end as the time, any other its start. The item's id becomes the end of the
+        datatype, as in dynatrace:problem.
   - id: eval
     description: Moves the list to a field of its own and removes the rest, so Unroll copies little.
     filter: "true"

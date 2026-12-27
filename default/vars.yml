@@ -30,11 +30,11 @@ vct_index_dynatrace_environment:
   value: "'main'"
 vct_datatype_dynatrace_environment_changes:
   lib: custom
-  description: The datatype of changes. The API's name replaces the last part, as in dynatrace:problems.
+  description: The datatype of changes. The item's id replaces the last part, as in dynatrace:problem.
   type: string
   value: "'dynatrace:changes'"
 vct_datatype_dynatrace_environment_inventory:
   lib: custom
-  description: The datatype of inventory. The API's name replaces the last part, as in dynatrace:slo.
+  description: The datatype of inventory. The item's id replaces the last part, as in dynatrace:slo.
   type: string
   value: "'dynatrace:inventory'"
