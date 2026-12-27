@@ -7,7 +7,7 @@ list of hosts, SLOs, releases and network zones on every run. Each item becomes 
 
 For metrics, use the [Dynatrace Metrics Pack][metrics].
 
-## Installation
+## Deployment
 
 You need Cribl Stream 4.21.0 or later. Use 4.21.2 if you can: it fixes a bug that made a Destination's persistent queue
 send some events twice.
@@ -26,9 +26,16 @@ Keep the token in the variable. Cribl encrypts it there. The token needs the rea
 classic token these are `problems.read`, `events.read`, `securityProblems.read`, `attacks.read`, `entities.read`,
 `slo.read`, `releases.read` and `networkZones.read`.
 
-## Usage
+### Send the events to your Destination
 
-### 1. Pick a Collector
+The Pack includes Collectors but no Destination. Its events go to your Worker Group's Routes, so one of those must send
+them to your Destination. Don't also select the Pack as a Pipeline in a Worker Group Route: its events would be processed
+twice.
+
+A Collector's memory moves on when data is collected, not when it is delivered. To protect data on its way out, turn on a
+[persistent queue][queue] in your Destination and set its **Mode** to **Always On**.
+
+### Pick a Collector
 
 | Collector | Collects | Schedule |
 | --- | --- | --- |
@@ -38,9 +45,11 @@ classic token these are `problems.read`, `events.read`, `securityProblems.read`,
 1. In the Pack, open **Sources > Collectors > REST** and open the Collector.
 2. In **Discover result**, delete the lines of the APIs you do not want. An API that your token cannot read fails alone.
    The others carry on.
-3. Do a **Preview** run, then turn on the schedule.
+3. Do a **Preview** run, turn on the schedule, then commit and deploy.
 
-### 2. Know what you get
+## Usage
+
+### Know what you get
 
 | `datatype` | One event when | Time of the event |
 | --- | --- | --- |
@@ -59,7 +68,7 @@ after 16 minutes. The run for that time is over by then. All ends, and all probl
 get those starts too, clone the Collector, keep only the `events` line in the clone, and delete that line in the original.
 In the clone, set *Latest* to `-20m@m` and *Earliest* to `-25m@m`.
 
-### 3. Add another API
+### Add another API
 
 Each API is one line in **Discover result**. To add one, copy a line and change its keys:
 
@@ -107,8 +116,15 @@ minutes: for every 15 minutes, use `*/15 * * * *` and `-20m@m`.
 
 ## Sample events
 
-The sample is made up. It holds one page each of problems, events, attacks and SLOs, as pages look after the Event
-Breaker. The Pipeline needs the fields that a Collector adds, so do not use it in a Datagen Source.
+The samples are pages that the Collectors read from the public Dynatrace Playground, as they reach the Pipelines. Names,
+IDs and addresses are replaced with made-up ones.
+
+| Sample | Shows |
+| --- | --- |
+| `vct_dynatrace_environment_changes` | 28 pages of problems, events, vulnerabilities and attacks |
+| `vct_dynatrace_environment_inventory` | 20 pages of hosts, SLOs, releases and network zones |
+
+The Pipelines need the fields that a Collector adds, so do not use the samples in a Datagen Source.
 
 ## Upgrades
 
@@ -116,21 +132,29 @@ See [Upgrade an Existing Pack][upgrade] in the Cribl docs.
 
 ## Release Notes
 
+### Version 0.2.0 - 2026-12-27
+
+- Changes and inventory each have their own Route and Pipeline
+- New sample events for every API, one file for each Pipeline
+- The README says how events leave the Pack
+
 ### Version 0.1.0 - 2026-12-23
 
 - Initial release
 
 ## Authors
 
-- VisiCore Tech - <CriblPacks@VisiCoreTech.com>
+- Jacob Evans - VisiCore Tech - <CriblPacks@VisiCoreTech.com>
 
 ## Contributing to the Pack
 
-Open an issue or a pull request in this repository.
+Open an issue or a pull request in the [Pack's repository][repository].
 
 ## License
 
-This Pack uses the following license: [Apache 2.0](LICENSE).
+This Pack uses the following license: [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 
 [metrics]: https://github.com/vct-cribl/vct-visicore-stream-dynatrace-metrics-v2-io
+[queue]: https://docs.cribl.io/stream/persistent-queues-destinations/
+[repository]: https://github.com/vct-cribl/vct-visicore-stream-dynatrace-environment-v2-io
 [upgrade]: https://docs.cribl.io/stream/packs/#upgrading
