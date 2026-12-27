@@ -9,7 +9,7 @@ For metrics, use the [Dynatrace Metrics Pack][metrics].
 
 ## Deployment
 
-You need Cribl Stream 4.21.0 or later. Use 4.21.2 if you can: it fixes a bug that made a Destination's persistent queue
+The oldest Cribl version that works is `minLogStreamVersion` in `package.json`. Use 4.21.2 if you can: it fixes a bug that made a Destination's persistent queue
 send some events twice.
 
 1. In Cribl, open **Processing > Packs** and add the Pack.
