@@ -1,5 +1,10 @@
-vct_dynatrace_environment:
-  id: vct_dynatrace_environment
-  sampleName: vct_dynatrace_environment.json
-  description: One page each of problems, events, attacks and SLOs.
-  numEvents: 4
+vct_dynatrace_environment_changes:
+  id: vct_dynatrace_environment_changes
+  sampleName: vct_dynatrace_environment_changes.json
+  description: Pages of problems, events, vulnerabilities and attacks.
+  numEvents: 28
+vct_dynatrace_environment_inventory:
+  id: vct_dynatrace_environment_inventory
+  sampleName: vct_dynatrace_environment_inventory.json
+  description: Pages of hosts, SLOs, releases and network zones.
+  numEvents: 20

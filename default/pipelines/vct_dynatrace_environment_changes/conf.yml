@@ -4,6 +4,16 @@ groups: {}
 asyncFuncTimeout: 1000
 description: Splits a page into items and keeps what started or ended inside the run's window.
 functions:
+  - id: comment
+    description: Sums up the whole Pipeline.
+    filter: "true"
+    disabled: false
+    conf:
+      comment: >-
+        Handles problems, events, vulnerabilities and attacks. Each event is one page of an API's answer. The Pipeline
+        sends one event for each item that started or ended inside the run's window, unchanged in _raw, and drops the
+        rest. An item that ended gets its end as the time, any other its start. The item's id becomes the end of the
+        datatype, as in dynatrace:problem.
   - id: eval
     description: Moves the list to a field of its own and removes the rest, so Unroll copies little.
     filter: "true"
@@ -13,7 +23,7 @@ functions:
         - name: _item
           value: JSON.parse(_raw)[__collectible.list || __collectible.id] || []
         - name: datatype
-          value: "`${datatype}:${__collectible.id}`"
+          value: datatype.replace(/[^:]*$/, __collectible.id)
       remove: [_raw, host, source, cribl_breaker]
   - id: unroll
     description: One event per item.
@@ -23,20 +33,19 @@ functions:
       srcExpr: _item
       dstField: _item
   - id: eval
-    description: Reads the times. Something still open has the end -1. Inventory has no times of its own.
+    description: Reads the times. Something still open has the end -1.
     filter: "true"
     disabled: false
     conf:
       add:
         - name: _start
-          value: "__collectible.start ? _item[__collectible.start] / 1000 : __collectible.latest"
+          value: _item[__collectible.start] / 1000
         - name: _end
           value: "__collectible.end ? _item[__collectible.end] / 1000 : 0"
   - id: drop
     description: Drops what neither started nor ended in the window. The API also returns everything still open.
     filter: >-
-      __collectible.start
-      && !(_start >= __collectible.resolvedState.windowStart && _start < __collectible.latest)
+      !(_start >= __collectible.resolvedState.windowStart && _start < __collectible.latest)
       && !(_end >= __collectible.resolvedState.windowStart && _end < __collectible.latest)
     disabled: false
     conf: {}
@@ -47,7 +56,7 @@ functions:
     conf:
       add:
         - name: _time
-          value: "__collectible.start && _end >= __collectible.resolvedState.windowStart && _end < __collectible.latest ? _end : _start"
+          value: "_end >= __collectible.resolvedState.windowStart && _end < __collectible.latest ? _end : _start"
         - name: _raw
           value: JSON.stringify(_item)
       remove: [_item, _start, _end]

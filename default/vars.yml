@@ -10,7 +10,7 @@ vct_dynatrace_auth_scheme:
   value: "'Api-Token'"
 vct_dynatrace_token:
   lib: custom
-  description: The API token. Keep it here, never typed into a header.
+  description: The API token.
   type: encryptedString
   value: replace-me
 vct_dynatrace_max_catchup_seconds:
@@ -28,8 +28,13 @@ vct_index_dynatrace_environment:
   description: For Splunk only. The index for every event of this Pack.
   type: string
   value: "'main'"
-vct_datatype_dynatrace_environment:
+vct_datatype_dynatrace_environment_changes:
   lib: custom
-  description: The start of every datatype. The name of the API follows, as in dynatrace:problems.
+  description: The datatype of changes. The item's id replaces the last part, as in dynatrace:problem.
   type: string
-  value: "'dynatrace'"
+  value: "'dynatrace:changes'"
+vct_datatype_dynatrace_environment_inventory:
+  lib: custom
+  description: The datatype of inventory. The item's id replaces the last part, as in dynatrace:slo.
+  type: string
+  value: "'dynatrace:inventory'"

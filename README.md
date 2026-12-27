@@ -2,53 +2,45 @@
 
 ## About this Pack
 
-Collects from the Dynatrace Environment API v2: problems, events, vulnerabilities and attacks as they happen, and the
-list of hosts, SLOs, releases and network zones on every run. Each item becomes one event.
-
-For metrics, use the [Dynatrace Metrics Pack][metrics].
-
-## Installation
-
-You need Cribl Stream 4.21.0 or later. Use 4.21.2 if you can: it fixes a bug that made a Destination's persistent queue
-send some events twice.
-
-1. In Cribl, open **Processing > Packs** and add the Pack.
-2. In the Pack, open **Knowledge > Variables** and set the three connection variables below.
-3. Commit and deploy.
-
-| Variable | Classic or personal token | Platform token |
-| --- | --- | --- |
-| `vct_dynatrace_url` | `https://{env}.live.dynatrace.com/api/v2` | `https://{env}.apps.dynatrace.com/platform/classic/environment-api/v2` |
-| `vct_dynatrace_auth_scheme` | `Api-Token` | `Bearer` |
-| `vct_dynatrace_token` | The token | The token |
-
-Keep the token in the variable. Cribl encrypts it there. The token needs the read scope of every API you collect. For a
-classic token these are `problems.read`, `events.read`, `securityProblems.read`, `attacks.read`, `entities.read`,
-`slo.read`, `releases.read` and `networkZones.read`.
-
-## Usage
-
-### 1. Pick a Collector
+Collects from the Dynatrace Environment API v2. Each item becomes one event.
 
 | Collector | Collects | Schedule |
 | --- | --- | --- |
-| `vct_in_dynatrace_environment_changes` | What happened since the last run | Every 5 minutes |
-| `vct_in_dynatrace_environment_inventory` | The full list, on every run | Every hour |
+| `vct_in_dynatrace_environment_changes` | Problems, events, vulnerabilities and attacks since the last run | Every 5 minutes |
+| `vct_in_dynatrace_environment_inventory` | The full list of hosts, SLOs, releases and network zones | Every hour |
 
-1. In the Pack, open **Sources > Collectors > REST** and open the Collector.
-2. In **Discover result**, delete the lines of the APIs you do not want. An API that your token cannot read fails alone.
-   The others carry on.
-3. Do a **Preview** run, then turn on the schedule.
+For metrics, use the [Dynatrace Metrics Pack][metrics].
 
-### 2. Know what you get
+## Deployment
+
+1. Set the connection variables:
+
+   | Variable | Classic or personal token | Platform token |
+   | --- | --- | --- |
+   | `vct_dynatrace_url` | `https://{env}.live.dynatrace.com/api/v2` | `https://{env}.apps.dynatrace.com/platform/classic/environment-api/v2` |
+   | `vct_dynatrace_auth_scheme` | `Api-Token` | `Bearer` |
+   | `vct_dynatrace_token` | The token | The token |
+
+   The token needs the read scope of every API you collect. For a classic token these are `problems.read`,
+   `events.read`, `securityProblems.read`, `attacks.read`, `entities.read`, `slo.read`, `releases.read` and
+   `networkZones.read`.
+
+2. In each Collector's **Discover result**, keep the lines of the APIs you want and delete the rest. Then turn on its
+   schedule.
+3. Route the events to your Destination by [`datatype`](#know-what-you-get) or by `__packsource`. The second is
+   `vct-visicore-stream-dynatrace-environment-v2-io.changes` or `.inventory`.
+
+## Usage
+
+### Know what you get
 
 | `datatype` | One event when | Time of the event |
 | --- | --- | --- |
-| `dynatrace:problems` | A problem starts, and again when it ends | The start, then the end |
-| `dynatrace:events` | An event starts, and again when it ends | The start, then the end |
+| `dynatrace:problem` | A problem starts, and again when it ends | The start, then the end |
+| `dynatrace:event` | An event starts, and again when it ends | The start, then the end |
 | `dynatrace:securityProblems` | Dynatrace updates a vulnerability | The update |
 | `dynatrace:attacks` | An attack happens | The attack |
-| `dynatrace:entities`, `dynatrace:slo`, `dynatrace:releases`, `dynatrace:networkZones` | Every run | The run |
+| `dynatrace:entity`, `dynatrace:slo`, `dynatrace:releases`, `dynatrace:networkZones` | Every run | The run |
 
 A problem that starts and ends between two runs arrives once. Changes to a problem while it is open, such as a new root
 cause, arrive with its end.
@@ -56,20 +48,20 @@ cause, arrive with its end.
 **Some events arrive only when they end.** Dynatrace can publish an event long after the start time that it gives it. In
 a 75-minute test on the Dynatrace Playground, 31 of 88 events appeared more than 5 minutes after their start, the latest
 after 16 minutes. The run for that time is over by then. All ends, and all problems, appeared within 4 minutes. To
-get those starts too, clone the Collector, keep only the `events` line in the clone, and delete that line in the original.
+get those starts too, clone the Collector, keep only the `event` line in the clone, and delete that line in the original.
 In the clone, set *Latest* to `-20m@m` and *Earliest* to `-25m@m`.
 
-### 3. Add another API
+### Add another API
 
 Each API is one line in **Discover result**. To add one, copy a line and change its keys:
 
 | Key | Meaning |
 | --- | --- |
-| `id` | The name of the API in its URL. It is also the end of the `datatype`, and the name under which Cribl remembers the last run |
+| `id` | The end of the `datatype`, and the key of the saved state |
 | `start`, `end` | Only for changes: the fields that hold the start and end time |
 | `pageSize` | The most the API allows. For SLOs with `evaluate=true` that is 25 |
-| `list` | Only if the list in the answer has another name than the `id` |
-| `path` | Only if the URL has another name than the `id` |
+| `list` | Only if the list in the answer has another name than the `id`, as in `problems` |
+| `path` | Only if the API has another name in its URL than the `id`, as in `problems` |
 | `query` | Extra parameters, URL-encoded, such as a filter |
 
 These two lines are ready to use. The first needs a token that can read audit logs. The second collects only one kind of
@@ -81,21 +73,20 @@ event, under its own `id`:
   "query": "eventSelector=eventType(%22AVAILABILITY_EVENT%22)" }
 ```
 
-When you change what a line collects, give it a new `id`. The old `id` still remembers its last run.
+When you change what a line collects, give it a new `id`, so that it starts with a new state.
 
-### If you use Splunk
+### Set the Splunk fields
 
-Splunk stores data in an `index` and labels it with a `sourcetype`. The Pack leaves both out by default. To add them,
-set `vct_enable_splunk_fields` to `true`, and the index in `vct_index_dynatrace_environment`. The `sourcetype` is then
-the same as the `datatype`.
+Set `vct_enable_splunk_fields` to `true` to add `index` and `sourcetype`. The index comes from
+`vct_index_dynatrace_environment`, and the `sourcetype` is the same as the `datatype`.
 
 ## How it avoids duplicates and gaps
 
 - Every run reads one window of whole minutes. The next window starts exactly where the last one ended.
 - The window ends 5 minutes behind the clock, so that late items have time to arrive.
 - Dynatrace also returns everything that is still open. The Pipeline drops what neither started nor ended in the window.
-- Cribl remembers the end of the window only after the last page. If a page fails, the next run collects the window
-  again. Nothing is lost, but the pages before the failed one arrive twice.
+- The end of the window is saved only after the last page. If a page fails, the next run collects the window again.
+  Nothing is lost, but the pages before the failed one arrive twice.
 - Collection starts with the first run that succeeds. It does not go back for a failed first run.
 - After a long outage, one run goes back at most 24 hours. Change this with `vct_dynatrace_max_catchup_seconds`.
 
@@ -107,8 +98,12 @@ minutes: for every 15 minutes, use `*/15 * * * *` and `-20m@m`.
 
 ## Sample events
 
-The sample is made up. It holds one page each of problems, events, attacks and SLOs, as pages look after the Event
-Breaker. The Pipeline needs the fields that a Collector adds, so do not use it in a Datagen Source.
+The samples come from the public Dynatrace Playground.
+
+| Sample | Shows |
+| --- | --- |
+| `vct_dynatrace_environment_changes` | 28 pages of problems, events, vulnerabilities and attacks |
+| `vct_dynatrace_environment_inventory` | 20 pages of hosts, SLOs, releases and network zones |
 
 ## Upgrades
 
@@ -116,21 +111,26 @@ See [Upgrade an Existing Pack][upgrade] in the Cribl docs.
 
 ## Release Notes
 
-### Version 0.1.0 - 2026-12-23
+### Version 0.2.0 - 2026-12-27
 
 - Initial release
+- Collects problems, events, vulnerabilities and attacks every 5 minutes, and picks up where the last run ended
+- Collects the full list of hosts, SLOs, releases and network zones every hour
+- Sends each item as one event, with its own `datatype`
+- Adds the Splunk `sourcetype` and `index` if you turn that on
 
 ## Authors
 
-- VisiCore Tech - <CriblPacks@VisiCoreTech.com>
+- Jacob Evans - VisiCore Tech - <CriblPacks@VisiCoreTech.com>
 
 ## Contributing to the Pack
 
-Open an issue or a pull request in this repository.
+Open an issue or a pull request in the [Pack's repository][repository].
 
 ## License
 
-This Pack uses the following license: [Apache 2.0](LICENSE).
+This Pack uses the following license: [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 
 [metrics]: https://github.com/vct-cribl/vct-visicore-stream-dynatrace-metrics-v2-io
+[repository]: https://github.com/vct-cribl/vct-visicore-stream-dynatrace-environment-v2-io
 [upgrade]: https://docs.cribl.io/stream/packs/#upgrading

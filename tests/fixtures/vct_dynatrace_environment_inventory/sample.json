@@ -1,0 +1,3 @@
+[
+ {"_time": 1766534700, "datatype": "dynatrace:inventory", "_raw": "{\n \"totalCount\": 1,\n \"nextPageKey\": null,\n \"slo\": [\n  {\n   \"id\": \"slo-0001\",\n   \"enabled\": true,\n   \"name\": \"Checkout availability\",\n   \"evaluatedPercentage\": 99.2,\n   \"errorBudget\": 0.2,\n   \"status\": \"SUCCESS\",\n   \"target\": 99.0\n  }\n ]\n}", "__collectible": {"id": "slo", "latest": 1766534700, "earliest": 1766534400, "resolvedState": {"windowStart": 1766534400}}}
+]
